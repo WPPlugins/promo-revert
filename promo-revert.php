@@ -3,7 +3,7 @@
  * Plugin Name:       Promo Revert – Temporary Homepage Campaigns
  * Plugin URI:        https://persjay.com/plugins/promo-revert/
  * Description:       Put a sale page live and set when the regular page comes back. If someone edits the sale page, see what changed and keep a copy of their work.
- * Version:           1.0.3
+ * Version:           1.0.4
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Jaypee Peros
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PROMO_REVERT_VERSION', '1.0.3' );
+define( 'PROMO_REVERT_VERSION', '1.0.4' );
 define( 'PROMO_REVERT_FILE', __FILE__ );
 define( 'PROMO_REVERT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PROMO_REVERT_URL', plugin_dir_url( __FILE__ ) );

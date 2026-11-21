@@ -498,11 +498,23 @@
 		return function () { cancelled = true; clearTimeout( timer ); };
 	}
 
+	function PromoIcon() {
+		return el( 'svg', {
+			width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+			strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+		},
+			el( 'path', { d: 'M12.5 2H5a3 3 0 0 0-3 3v7.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l7.5-7.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 2Z' } ),
+			el( 'line', { x1: 9, y1: 15, x2: 15, y2: 9 } ),
+			el( 'circle', { cx: 9.5, cy: 9.5, r: 1, fill: 'currentColor' } ),
+			el( 'circle', { cx: 14.5, cy: 14.5, r: 1, fill: 'currentColor' } )
+		);
+	}
+
 	function PageApp() {
 		useEffect( function () { return config.openPanel ? openSetupSidebar() : undefined; }, [] );
 		return el( wp.element.Fragment, null,
-			el( PluginSidebarMoreMenuItem, { target: 'promo-revert', icon: 'megaphone' }, __( 'Promo Revert', 'promo-revert' ) ),
-			el( PluginSidebar, { name: 'promo-revert', title: __( 'Promo Revert', 'promo-revert' ), icon: 'megaphone' }, el( PageSidebar ) )
+			el( PluginSidebarMoreMenuItem, { target: 'promo-revert', icon: el( PromoIcon ) }, __( 'Promo Revert', 'promo-revert' ) ),
+			el( PluginSidebar, { name: 'promo-revert', title: __( 'Promo Revert', 'promo-revert' ), icon: el( PromoIcon ) }, el( PageSidebar ) )
 		);
 	}
 
@@ -627,13 +639,171 @@
 
 	if ( config.elementor ) {
 		function mount() {
-			if ( document.getElementById( 'pr-elementor-root' ) ) {
-				return;
+			var tabRoot = null;
+			var tabHost = null;
+			var routed = false;
+			var autoOpen = !! config.openPanel || 'page' !== config.postType;
+
+			function mountFallback() {
+				if ( document.getElementById( 'pr-elementor-root' ) ) {
+					return;
+				}
+				var root = document.createElement( 'div' );
+				root.id = 'pr-elementor-root';
+				document.body.appendChild( root );
+				wp.element.createRoot( root ).render( el( ElementorApp ) );
 			}
-			var root = document.createElement( 'div' );
-			root.id = 'pr-elementor-root';
-			document.body.appendChild( root );
-			wp.element.createRoot( root ).render( el( ElementorApp ) );
+
+			function stopBubble( ev ) {
+				ev.stopPropagation();
+			}
+
+			function syncTopBarButton() {
+				var pageBtn = document.querySelector( 'button[value="Page Settings"], button[aria-label="Page Settings"]' );
+				if ( ! pageBtn || ! pageBtn.parentElement || ! pageBtn.parentElement.parentElement ) {
+					return;
+				}
+				var existing = document.getElementById( 'pr-elementor-topbar-btn' );
+				var isPromoOpen = !! document.getElementById( 'pr-elementor-tab-host' );
+				if ( existing ) {
+					existing.classList.toggle( 'Mui-selected', isPromoOpen );
+					existing.setAttribute( 'aria-pressed', isPromoOpen ? 'true' : 'false' );
+					return;
+				}
+				var wrap = document.createElement( 'span' );
+				wrap.className = pageBtn.parentElement.className;
+				var btn = document.createElement( 'button' );
+				btn.id = 'pr-elementor-topbar-btn';
+				btn.type = 'button';
+				btn.tabIndex = 0;
+				btn.value = config.title || 'Promo Revert';
+				btn.title = config.title || 'Promo Revert';
+				btn.setAttribute( 'aria-label', config.title || 'Promo Revert' );
+				btn.setAttribute( 'aria-pressed', isPromoOpen ? 'true' : 'false' );
+				btn.className = pageBtn.className.replace( /\bMui-selected\b/g, '' ).trim() + ' pr-elementor-topbar-btn' + ( isPromoOpen ? ' Mui-selected' : '' );
+				var refSvg = pageBtn.querySelector( 'svg' );
+				var svgClass = refSvg ? ( refSvg.getAttribute( 'class' ) || '' ) : '';
+				btn.innerHTML = '<svg class="' + svgClass + '" focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+					+ '<path d="M12.5 2H5a3 3 0 0 0-3 3v7.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l7.5-7.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 2Z"/>'
+					+ '<line x1="9" y1="15" x2="15" y2="9"/>'
+					+ '<circle cx="9.5" cy="9.5" r="1" fill="currentColor"/>'
+					+ '<circle cx="14.5" cy="14.5" r="1" fill="currentColor"/>'
+					+ '</svg>';
+				btn.addEventListener( 'click', function ( ev ) {
+					ev.preventDefault();
+					routeToPromoTab();
+				} );
+				wrap.appendChild( btn );
+				pageBtn.parentElement.insertAdjacentElement( 'afterend', wrap );
+			}
+
+			function syncTabHost() {
+				syncTopBarButton();
+				var host = document.getElementById( 'pr-elementor-tab-host' );
+				if ( host && host !== tabHost ) {
+					if ( tabRoot && tabRoot.unmount ) {
+						try { tabRoot.unmount(); } catch ( e ) {}
+					}
+					tabHost = host;
+					// Prevent Promo Revert controls (end time, radio buttons) from bubbling into Elementor's
+					// Marionette control view and falsely marking the Elementor document as unsaved/dirty.
+					if ( ! host.dataset.prIsolated ) {
+						host.dataset.prIsolated = '1';
+						host.addEventListener( 'input', stopBubble );
+						host.addEventListener( 'change', stopBubble );
+						host.addEventListener( 'keyup', stopBubble );
+					}
+					tabRoot = wp.element.createRoot( host );
+					tabRoot.render(
+						el( 'div', { id: 'pr-elementor-panel', className: 'pr-elementor-in-tab' },
+							el( 'page' === config.postType ? PageSidebar : SaleApp )
+						)
+					);
+				} else if ( ! host && tabRoot ) {
+					if ( tabRoot.unmount ) {
+						try { tabRoot.unmount(); } catch ( e ) {}
+					}
+					tabRoot = null;
+					tabHost = null;
+				}
+			}
+
+			function canRoutePageSettings() {
+				return !! ( window.$e && typeof window.$e.route === 'function' && window.elementor && window.elementor.documents );
+			}
+
+			function routeToPromoTab() {
+				if ( ! canRoutePageSettings() ) {
+					return false;
+				}
+				try {
+					var current = window.elementor.documents.getCurrent && window.elementor.documents.getCurrent();
+					if ( ! current || ! document.getElementById( 'elementor-panel' ) ) {
+						return false;
+					}
+					if ( document.getElementById( 'pr-elementor-tab-host' ) ) {
+						syncTabHost();
+						return true;
+					}
+					try {
+						window.$e.route( 'panel/page-settings/promo_revert' );
+					} catch ( routeErr ) {
+						window.$e.route( 'panel/page-settings/settings' );
+					}
+					setTimeout( function () {
+						if ( ! document.getElementById( 'pr-elementor-tab-host' ) ) {
+							var tabBtn = document.querySelector( '.elementor-tab-control-promo_revert' );
+							if ( tabBtn && tabBtn.click ) { tabBtn.click(); }
+						}
+						syncTabHost();
+					}, 60 );
+					return !! document.getElementById( 'pr-elementor-tab-host' );
+				} catch ( e ) {
+					return false;
+				}
+			}
+
+			function openTabOnce() {
+				if ( routed || ! autoOpen ) {
+					return true;
+				}
+				if ( routeToPromoTab() ) {
+					routed = true;
+					return true;
+				}
+				return false;
+			}
+
+			if ( typeof MutationObserver === 'function' ) {
+				var observer = new MutationObserver( syncTabHost );
+				observer.observe( document.body, { childList: true, subtree: true } );
+			}
+
+			var hookedPreview = false;
+			var attempts = 0;
+			var maxAttempts = 80;
+			var timer = setInterval( function () {
+				attempts += 1;
+				syncTabHost();
+				if ( canRoutePageSettings() ) {
+					if ( window.elementor.channels && window.elementor.channels.editor && window.elementor.channels.editor.on ) {
+						window.elementor.channels.editor.off( 'section:activated', syncTabHost );
+						window.elementor.channels.editor.on( 'section:activated', syncTabHost );
+					}
+					if ( autoOpen && ! hookedPreview && window.elementor.once ) {
+						hookedPreview = true;
+						window.elementor.once( 'preview:loaded', function () {
+							setTimeout( routeToPromoTab, 120 );
+						} );
+					}
+					if ( ! autoOpen || openTabOnce() ) {
+						clearInterval( timer );
+					}
+				} else if ( attempts >= maxAttempts ) {
+					clearInterval( timer );
+					mountFallback();
+				}
+			}, 250 );
 		}
 		if ( document.readyState === 'loading' ) {
 			document.addEventListener( 'DOMContentLoaded', mount, { once: true } );

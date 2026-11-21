@@ -7,7 +7,7 @@
 .pr-live { font-weight: 600; }
 .pr-summary { margin: 0 0 8px; }
 .pr-summary li { margin-bottom: 4px; }
-.pr-panel .components-notice { margin: 0 0 12px; }
+.pr-panel .components-notice { margin: 12px 0; }
 .pr-setup-progress { padding: 14px 16px; margin-bottom: 16px; background: #f6f8fc; border: 1px solid #e1e6ee; border-radius: 8px; }
 .pr-progress-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .pr-progress-heading > span { color: #64748b; font-size: 12px; }
@@ -93,3 +93,178 @@
 .pr-panel .components-radio-control__input[type="radio"]:checked { border-color: #3858e9; background: #3858e9; }
 .pr-panel .components-radio-control__input[type="radio"]:checked::before { content: ""; display: block; box-sizing: border-box; width: 6px; height: 6px; margin: 0; border: 0; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; }
 .pr-panel .components-radio-control__input[type="radio"]:focus-visible { outline: 2px solid #3858e9; outline-offset: 2px; }
+
+/* Elementor Top Bar Promo Revert shortcut button */
+.pr-elementor-topbar-btn svg {
+	width: 1em;
+	height: 1em;
+	fill: none !important;
+}
+
+/* Elementor Page Settings > 4th tab ("Promo Revert") */
+.elementor-panel .elementor-panel-navigation .elementor-tab-control-promo_revert > span::before,
+.elementor-panel .elementor-panel-navigation .elementor-tab-control-promo_revert > a::before {
+	content: "";
+	display: block;
+	width: 16px;
+	height: 16px;
+	margin: 0 auto 8px;
+	background-color: currentColor;
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 2H5a3 3 0 0 0-3 3v7.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l7.5-7.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 2Z'/%3E%3Cline x1='9' y1='15' x2='15' y2='9'/%3E%3Ccircle cx='9.5' cy='9.5' r='1' fill='black'/%3E%3Ccircle cx='14.5' cy='14.5' r='1' fill='black'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 2H5a3 3 0 0 0-3 3v7.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l7.5-7.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 2Z'/%3E%3Cline x1='9' y1='15' x2='15' y2='9'/%3E%3Ccircle cx='9.5' cy='9.5' r='1' fill='black'/%3E%3Ccircle cx='14.5' cy='14.5' r='1' fill='black'/%3E%3C/svg%3E");
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+.elementor-control-promo_revert_panel { padding: 0 12px 16px !important; }
+.pr-elementor-tab-control { margin: 0; }
+.pr-elementor-in-tab {
+	--wp-components-color-accent: #4f46e5;
+	--wp-components-color-foreground: var(--e-a-color-txt, #1f2037);
+	--wp-components-color-background: var(--e-a-bg-default, #ffffff);
+	color: var(--e-a-color-txt, #1f2037);
+	font-family: var(--e-a-font-family, Roboto, Arial, sans-serif);
+}
+.pr-elementor-in-tab .pr-panel {
+	padding: 4px 0 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--e-a-color-txt, #1f2037);
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+.pr-elementor-in-tab .pr-panel h3,
+.pr-elementor-in-tab .pr-panel h3.pr-sale-title,
+.pr-elementor-in-tab .pr-panel summary,
+.pr-elementor-in-tab .pr-panel strong,
+.pr-elementor-in-tab .pr-panel label {
+	color: var(--e-a-color-txt, #1f2037);
+}
+.pr-elementor-in-tab .pr-panel p,
+.pr-elementor-in-tab .pr-panel .pr-muted,
+.pr-elementor-in-tab .pr-progress-heading > span,
+.pr-elementor-in-tab .pr-sale-eyebrow,
+.pr-elementor-in-tab .pr-sale-save-state,
+.pr-elementor-in-tab .pr-setup-progress li {
+	color: var(--e-a-color-txt-muted, #64748b);
+}
+.pr-elementor-in-tab .pr-setup-progress li.is-complete { color: var(--e-a-color-success, #22c55e); }
+.pr-elementor-in-tab .pr-panel a { color: var(--e-a-color-txt-accent, #818cf8); }
+.pr-elementor-in-tab .pr-setup-progress,
+.pr-elementor-in-tab .pr-panel .pr-sale-intro {
+	padding: 12px;
+	margin-bottom: 14px;
+	background: var(--e-a-bg-hover, #f1f2f3);
+	border: 1px solid var(--e-a-border-color-bold, #d5d8dc);
+	border-radius: var(--e-a-border-radius, 6px);
+}
+.pr-elementor-in-tab .pr-setup-progress progress {
+	accent-color: #4f46e5;
+	background: var(--e-a-border-color, #d5d8dc);
+}
+.pr-elementor-in-tab .pr-setup-progress progress::-webkit-progress-bar { background: var(--e-a-border-color, #d5d8dc); }
+.pr-elementor-in-tab .pr-setup-progress progress::-webkit-progress-value { background: #4f46e5; }
+.pr-elementor-in-tab .pr-setup-progress progress::-moz-progress-bar { background: #4f46e5; }
+.pr-elementor-in-tab .pr-panel .pr-setup-section,
+.pr-elementor-in-tab .pr-panel .pr-setup-details {
+	border-bottom-color: var(--e-a-border-color, #d5d8dc);
+}
+.pr-elementor-in-tab .pr-panel .pr-setup-footer,
+.pr-elementor-in-tab .pr-panel .pr-sale-navigation {
+	border-top-color: var(--e-a-border-color, #d5d8dc);
+}
+.pr-elementor-in-tab .pr-panel .pr-step-status,
+.pr-elementor-in-tab .pr-sale-badge {
+	background: var(--e-a-bg-hover, #eef2f6);
+	border: 1px solid var(--e-a-border-color, #d5d8dc);
+	color: var(--e-a-color-txt-muted, #64748b);
+}
+.pr-elementor-in-tab .pr-panel .pr-setup-footer { flex-wrap: wrap; gap: 8px; }
+.pr-elementor-in-tab .pr-panel .pr-setup-footer .components-button { flex: 1 1 100px; min-width: 0; }
+.pr-elementor-in-tab .pr-panel .pr-sale-save-actions { grid-template-columns: 1fr; }
+.pr-elementor-in-tab .pr-panel .components-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 34px;
+	height: auto;
+	padding: 6px 10px;
+	border-radius: var(--e-a-border-radius, 5px);
+	font-size: 12.5px;
+	line-height: 1.35;
+	white-space: normal;
+	text-align: center;
+}
+.pr-elementor-in-tab .pr-panel .components-button.is-primary {
+	border: 1px solid #4f46e5;
+	background: #4f46e5;
+	color: #fff;
+}
+.pr-elementor-in-tab .pr-panel .components-button.is-primary:hover {
+	border-color: #4338ca;
+	background: #4338ca;
+	color: #fff;
+}
+.pr-elementor-in-tab .pr-panel .components-button.is-secondary {
+	border: 1px solid var(--e-a-border-color-bold, #d5d8dc);
+	background: var(--e-a-bg-hover, #f1f2f3);
+	color: var(--e-a-color-txt, #1f2037);
+	box-shadow: none;
+}
+.pr-elementor-in-tab .pr-panel .components-button.is-secondary:hover {
+	border-color: var(--e-a-border-color-focus, #818a96);
+	background: var(--e-a-bg-active, #e6e8ea);
+	color: var(--e-a-color-txt, #1f2037);
+}
+.pr-elementor-in-tab .pr-panel .components-button.pr-discard {
+	border: 1px solid rgba(239, 68, 68, 0.45);
+	background: transparent;
+	color: #ef4444;
+}
+.pr-elementor-in-tab .pr-panel .components-button.pr-discard:hover {
+	border-color: #ef4444;
+	background: rgba(239, 68, 68, 0.12);
+	color: #ef4444;
+}
+.pr-elementor-in-tab .pr-panel .components-button:is(:disabled, [aria-disabled="true"]) {
+	background: var(--e-a-bg-hover, #f0f0f1) !important;
+	border: 1px solid var(--e-a-border-color, #d5d8dc) !important;
+	color: var(--e-a-color-txt-muted, #818a96) !important;
+	opacity: 0.7;
+}
+.pr-elementor-in-tab .pr-panel .components-text-control__input,
+.pr-elementor-in-tab .pr-date-field input[type="datetime-local"] {
+	width: 100%;
+	max-width: 100%;
+	background: var(--e-a-bg-default, #ffffff);
+	border: 1px solid var(--e-a-border-color-bold, #d5d8dc);
+	color: var(--e-a-color-txt, #1f2037);
+	border-radius: var(--e-a-border-radius, 4px);
+	color-scheme: inherit;
+}
+.pr-elementor-in-tab .pr-date-picker {
+	padding: 8px;
+	overflow-x: auto;
+	background: var(--e-a-bg-default, #ffffff);
+	border-color: var(--e-a-border-color-bold, #d5d8dc);
+	color: var(--e-a-color-txt, #1f2037);
+}
+.pr-elementor-in-tab .pr-panel .components-notice {
+	margin: 14px 0 12px;
+	background: var(--e-a-bg-hover, #f1f2f3);
+	color: var(--e-a-color-txt, #1f2037);
+	border: 1px solid var(--e-a-border-color-bold, #d5d8dc);
+	border-left-width: 4px;
+}
+.pr-elementor-in-tab .pr-panel .components-radio-control__input[type="radio"] {
+	border-color: var(--e-a-border-color-bold, #757575);
+	background: var(--e-a-bg-default, #ffffff);
+}
+.pr-elementor-in-tab .pr-panel .components-radio-control__input[type="radio"]:checked {
+	border-color: #4f46e5;
+	background: #4f46e5;
+}

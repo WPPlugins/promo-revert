@@ -24,7 +24,9 @@ class Promo_Revert_Admin {
 		if ( $needing ) {
 			$title .= ' <span class="awaiting-mod"><span class="pending-count">' . (int) $needing . '</span></span>';
 		}
-		add_menu_page( __( 'Promo Revert', 'promo-revert' ), $title, 'publish_pages', self::SLUG, array( __CLASS__, 'render' ), 'dashicons-megaphone' );
+		$menu_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 2H5a3 3 0 0 0-3 3v7.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l7.5-7.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 2Z"/><line x1="9" y1="15" x2="15" y2="9"/><circle cx="9.5" cy="9.5" r="1" fill="black"/><circle cx="14.5" cy="14.5" r="1" fill="black"/></svg>';
+		$menu_icon = 'data:image/svg+xml;base64,' . base64_encode( $menu_svg ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- standard WP menu SVG data URI.
+		add_menu_page( __( 'Promo Revert', 'promo-revert' ), $title, 'publish_pages', self::SLUG, array( __CLASS__, 'render' ), $menu_icon );
 		add_submenu_page( self::SLUG, __( 'Campaigns', 'promo-revert' ), __( 'Campaigns', 'promo-revert' ), 'publish_pages', self::SLUG, array( __CLASS__, 'render' ) );
 	}
 
@@ -321,6 +323,331 @@ class Promo_Revert_Admin {
 		return '<span class="pr-badge pr-badge--' . esc_attr( $class ) . '">' . esc_html( $label ) . '</span>';
 	}
 
+	/** Compact human-readable countdown or duration (works with or without WP's human_time_diff). */
+	private static function format_delta( $seconds ) {
+		$seconds = abs( (int) $seconds );
+		if ( $seconds < 60 ) {
+			return __( 'less than a min', 'promo-revert' );
+		}
+		$days  = (int) floor( $seconds / 86400 );
+		$hours = (int) floor( ( $seconds % 86400 ) / 3600 );
+		$mins  = (int) floor( ( $seconds % 3600 ) / 60 );
+		if ( $days > 0 ) {
+			/* translators: 1: days, 2: hours */
+			return sprintf( __( '%1$dd %2$dh', 'promo-revert' ), $days, $hours );
+		}
+		if ( $hours > 0 ) {
+			/* translators: 1: hours, 2: minutes */
+			return sprintf( __( '%1$dh %2$dm', 'promo-revert' ), $hours, $mins );
+		}
+		/* translators: %d: minutes */
+		return sprintf( __( '%dm', 'promo-revert' ), $mins );
+	}
+
+	/** Inline Promo Revert SVG mark for the Persjay Apps masthead. */
+	private static function brand_icon_svg() {
+		return '<svg class="pr-logo" width="36" height="36" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+			. '<rect width="256" height="256" rx="44" fill="#3730A3"/>'
+			. '<rect x="104" y="52" width="104" height="132" rx="16" fill="#C7D2FE"/>'
+			. '<rect x="122" y="78" width="66" height="10" rx="5" fill="#3730A3" opacity="0.5"/>'
+			. '<rect x="122" y="98" width="48" height="10" rx="5" fill="#3730A3" opacity="0.5"/>'
+			. '<g transform="rotate(-10 102 132)"><rect x="50" y="72" width="104" height="132" rx="16" fill="#F5A524"/>'
+			. '<g stroke="#3730A3" stroke-width="9" stroke-linecap="round" fill="none"><line x1="82" y1="160" x2="122" y2="112"/><circle cx="84" cy="114" r="9"/><circle cx="120" cy="158" r="9"/></g></g>'
+			. '<g fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M78 222 Q 132 240 186 206"/><path d="M170 204 L186 206 L179 220"/></g>'
+			. '</svg>';
+	}
+
+	/**
+	 * Shared Persjay Apps masthead across Promo Revert (and Pro) admin screens.
+	 *
+	 * @param string $active   Active tab key (dashboard|review|groups|presets|overview|picker).
+	 * @param string $subtitle Optional contextual subtitle below the brand title.
+	 * @param string $cta_html Optional pre-escaped CTA button HTML on the right.
+	 */
+	public static function render_masthead( $active = 'dashboard', $subtitle = '', $cta_html = '', $review_count = null ) {
+		if ( null === $review_count ) {
+			$review_count = count( Promo_Revert_Campaigns::query( array( Promo_Revert_Campaigns::STATUS_REVIEW ) ) );
+		}
+		if ( '' === $subtitle ) {
+			$subtitle = __( 'Manage your promotions and the pages that come back when they end.', 'promo-revert' );
+		}
+		$tabs = array(
+			'dashboard' => array(
+				'label' => __( 'Dashboard', 'promo-revert' ),
+				'url'   => admin_url( 'admin.php?page=' . self::SLUG ),
+				'count' => 0,
+			),
+			'review'    => array(
+				'label' => __( 'Needs review', 'promo-revert' ),
+				'url'   => self::list_url( array( 'view' => 'review' ) ),
+				'count' => (int) $review_count,
+			),
+		);
+		$tabs = (array) apply_filters( 'promo_revert_masthead_tabs', $tabs );
+
+		if ( '' === $cta_html ) {
+			$cta_html = '<a class="pr-btn-ink" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&create=1' ) ) . '">+ ' . esc_html__( 'Create promo', 'promo-revert' ) . '</a>';
+		}
+
+		echo '<header class="pr-masthead"><div class="pr-masthead-brand">';
+		echo self::brand_icon_svg(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+		echo '<div class="pr-masthead-title"><div class="pr-masthead-row"><h1>' . esc_html__( 'Promo Revert', 'promo-revert' ) . '</h1>';
+		if ( function_exists( 'promo_revert_is_pro' ) && promo_revert_is_pro() ) {
+			echo '<span class="pr-plan-pill">' . esc_html__( 'Pro', 'promo-revert' ) . '</span>';
+		}
+		echo '</div><p class="pr-masthead-sub">' . wp_kses_post( $subtitle ) . '</p></div></div>';
+		echo '<div class="pr-masthead-right"><nav class="pr-masthead-nav" aria-label="' . esc_attr__( 'Promo Revert sections', 'promo-revert' ) . '">';
+		foreach ( $tabs as $key => $tab ) {
+			$is_active = ( $key === $active );
+			echo '<a class="pr-masthead-tab' . ( $is_active ? ' is-active' : '' ) . '" href="' . esc_url( $tab['url'] ) . '"' . ( $is_active ? ' aria-current="page"' : '' ) . '>' . esc_html( $tab['label'] );
+			if ( ! empty( $tab['count'] ) ) {
+				echo ' <span class="pr-masthead-count">' . (int) $tab['count'] . '</span>';
+			}
+			echo '</a>';
+		}
+		echo '</nav>' . $cta_html . '</div></header><hr class="wp-header-end">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pre-escaped CTA HTML.
+	}
+
+	/** 7-Day Promotion Schedule Gantt card (Concept A). */
+	private static function render_timeline( array $campaigns ) {
+		$now        = time();
+		$day_start  = (int) strtotime( wp_date( 'Y-m-d 00:00:00', $now ) );
+		$window_len = 7 * 86400;
+		$window_end = $day_start + $window_len;
+		$now_pct    = max( 0, min( 100, ( ( $now - $day_start ) / $window_len ) * 100 ) );
+
+		$items      = array();
+		$live_count = 0;
+		$rev_count  = 0;
+		$sch_count  = 0;
+		foreach ( $campaigns as $c ) {
+			$status  = $c['status'];
+			$overdue = Promo_Revert_Campaigns::is_overdue( $c );
+			if ( Promo_Revert_Campaigns::STATUS_REVIEW === $status || $overdue ) {
+				++$rev_count;
+				$items[] = $c;
+			} elseif ( Promo_Revert_Campaigns::STATUS_LIVE === $status ) {
+				++$live_count;
+				$items[] = $c;
+			} elseif ( 'scheduled' === $status ) {
+				++$sch_count;
+				$items[] = $c;
+			}
+		}
+
+		echo '<section class="pr-card pr-timeline-card">';
+		echo '<div class="pr-section-head"><div><h2>' . esc_html__( '7-Day Promotion Schedule', 'promo-revert' ) . '</h2><p class="description">' . esc_html__( 'Live and queued swap windows at a glance. Click any bar to inspect or review.', 'promo-revert' ) . '</p></div>';
+		echo '<div class="pr-legend">';
+		echo '<span class="pr-legend-item"><i class="is-live"></i>' . esc_html( sprintf( /* translators: %d: count */ __( 'Live (%d)', 'promo-revert' ), $live_count ) ) . '</span>';
+		echo '<span class="pr-legend-item"><i class="is-review"></i>' . esc_html( sprintf( /* translators: %d: count */ __( 'Needs decision (%d)', 'promo-revert' ), $rev_count ) ) . '</span>';
+		if ( $sch_count || ( function_exists( 'promo_revert_is_pro' ) && promo_revert_is_pro() ) ) {
+			echo '<span class="pr-legend-item"><i class="is-scheduled"></i>' . esc_html( sprintf( /* translators: %d: count */ __( 'Scheduled (%d)', 'promo-revert' ), $sch_count ) ) . '</span>';
+		}
+		echo '</div></div>';
+
+		if ( ! $items ) {
+			echo '<div class="pr-timeline-empty"><p>' . esc_html__( 'No active or scheduled promotions in the next 7 days.', 'promo-revert' ) . '</p>';
+			echo '<a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&create=1' ) ) . '">' . esc_html__( 'Create your first promo', 'promo-revert' ) . '</a></div>';
+			echo '</section>';
+			return;
+		}
+
+		echo '<div class="pr-timeline-scroll"><div class="pr-timeline-inner">';
+		echo '<div class="pr-timeline-head"><div class="pr-timeline-label-col">' . esc_html__( 'Page', 'promo-revert' ) . '</div><div class="pr-timeline-days">';
+		for ( $d = 0; $d < 7; $d++ ) {
+			$ts    = $day_start + ( $d * 86400 );
+			$label = 0 === $d ? sprintf( /* translators: %s: day of month */ __( 'Today (%s)', 'promo-revert' ), wp_date( 'j', $ts ) ) : wp_date( 'D j', $ts );
+			echo '<div class="pr-timeline-day' . ( 0 === $d ? ' is-today' : '' ) . '">' . esc_html( $label ) . '</div>';
+		}
+		echo '</div></div>';
+
+		echo '<div class="pr-timeline-rows">';
+		foreach ( $items as $c ) {
+			$is_review  = Promo_Revert_Campaigns::STATUS_REVIEW === $c['status'] || Promo_Revert_Campaigns::is_overdue( $c );
+			$is_sched   = 'scheduled' === $c['status'];
+			$start_ts   = ! empty( $c['started_at'] ) ? (int) $c['started_at'] : $day_start;
+			if ( $is_sched && ! empty( $c['due_at'] ) ) {
+				$start_ts = (int) $c['due_at'];
+			}
+			$end_ts     = ! empty( $c['end_at'] ) ? (int) $c['end_at'] : ( $start_ts + 2 * 86400 );
+			$clamped_s  = max( $day_start, min( $window_end - 3600, $start_ts ) );
+			$clamped_e  = max( $clamped_s + 10800, min( $window_end, $end_ts ) );
+			$left_pct   = ( ( $clamped_s - $day_start ) / $window_len ) * 100;
+			$width_pct  = max( 10, min( 100 - $left_pct, ( ( $clamped_e - $clamped_s ) / $window_len ) * 100 ) );
+			$bar_class  = $is_review ? 'is-review' : ( $is_sched ? 'is-scheduled' : 'is-live' );
+			$owner      = get_userdata( $c['owner'] );
+			$builder    = ! empty( $c['elementor'] ) ? __( 'Elementor', 'promo-revert' ) : __( 'Block Editor', 'promo-revert' );
+			$url        = Promo_Revert_Notifier::review_url( $c );
+			$bar_label  = $is_review
+				? __( 'Review edit', 'promo-revert' )
+				: ( $is_sched
+					/* translators: %s: time until start */
+					? sprintf( __( 'Starts in %s', 'promo-revert' ), self::format_delta( max( 60, $start_ts - $now ) ) )
+					/* translators: %s: time remaining */
+					: sprintf( __( '%s left', 'promo-revert' ), self::format_delta( max( 60, $end_ts - $now ) ) ) );
+
+			echo '<div class="pr-timeline-row">';
+			echo '<div class="pr-timeline-label-col"><a class="pr-timeline-page" href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $c['page_id'] ) ) . '</a>';
+			echo '<span class="pr-list-meta">' . esc_html( $builder . ' · ' . ( $owner ? $owner->display_name : '—' ) ) . '</span></div>';
+			echo '<div class="pr-timeline-track"><span class="pr-timeline-now" style="left:' . esc_attr( number_format( $now_pct, 2, '.', '' ) ) . '%"></span>';
+			echo '<a class="pr-timeline-bar ' . esc_attr( $bar_class ) . '" href="' . esc_url( $url ) . '" style="left:' . esc_attr( number_format( $left_pct, 2, '.', '' ) ) . '%;width:' . esc_attr( number_format( $width_pct, 2, '.', '' ) ) . '%">';
+			echo '<span class="pr-timeline-bar-text">' . esc_html( $bar_label ) . '</span>';
+			if ( ! empty( $c['end_at'] ) ) {
+				echo '<span class="pr-timeline-bar-end">&#8634; ' . esc_html( wp_date( 'M j', $c['end_at'] ) ) . '</span>';
+			}
+			echo '</a></div></div>';
+		}
+		echo '</div></div></div></section>';
+	}
+
+	/** 3-Column Lifecycle Board: Needs Decision, Live Now, Scheduled Next (Concept B). */
+	private static function render_board( array $campaigns ) {
+		$needs     = array();
+		$live      = array();
+		$scheduled = array();
+		$now       = time();
+
+		foreach ( $campaigns as $c ) {
+			if ( Promo_Revert_Campaigns::STATUS_REVIEW === $c['status'] || Promo_Revert_Campaigns::is_overdue( $c ) ) {
+				$needs[] = $c;
+			} elseif ( Promo_Revert_Campaigns::STATUS_LIVE === $c['status'] ) {
+				$live[] = $c;
+			} elseif ( in_array( $c['status'], array( 'scheduled', Promo_Revert_Campaigns::STATUS_DRAFT ), true ) ) {
+				$scheduled[] = $c;
+			}
+		}
+
+		$is_pro = function_exists( 'promo_revert_is_pro' ) && promo_revert_is_pro();
+
+		echo '<section class="pr-board-section">';
+		echo '<div class="pr-section-head"><div><h2>' . esc_html__( 'Campaign Board', 'promo-revert' ) . '</h2><p class="description">' . esc_html__( 'Pages grouped by stage — Needs Decision, Live Now, and Scheduled Next.', 'promo-revert' ) . '</p></div></div>';
+		echo '<div class="pr-board">';
+
+		// Column 1: Needs Decision
+		self::render_board_column(
+			__( 'Needs Decision', 'promo-revert' ),
+			'is-amber',
+			$needs,
+			__( 'All live edits reviewed.', 'promo-revert' ),
+			$now
+		);
+
+		// Column 2: Live Now
+		self::render_board_column(
+			__( 'Live Now', 'promo-revert' ),
+			'is-green',
+			$live,
+			__( 'No sales currently live.', 'promo-revert' ),
+			$now
+		);
+
+		// Column 3: Scheduled Next (or Pro teaser when Free and no drafts/scheduled)
+		if ( ! $is_pro && ! $scheduled ) {
+			$upgrade_url = (string) apply_filters( 'promo_revert_upgrade_url', 'https://persjay.com/plugins/promo-revert/' );
+			echo '<div class="pr-board-col">';
+			echo '<div class="pr-board-col-head is-indigo"><span class="pr-board-title"><i class="pr-dot is-indigo"></i>' . esc_html__( 'Scheduled Next', 'promo-revert' ) . '</span><span class="pr-board-count">Pro</span></div>';
+			echo '<div class="pr-board-upsell"><span class="pr-plan-pill">' . esc_html__( 'Pro', 'promo-revert' ) . '</span>';
+			echo '<strong>' . esc_html__( 'Schedule promos in advance', 'promo-revert' ) . '</strong>';
+			echo '<p>' . esc_html__( 'Queue upcoming launches, coordinate multi-page groups, and reuse 1-click presets.', 'promo-revert' ) . '</p>';
+			echo '<a class="button button-primary" href="' . esc_url( $upgrade_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'See Promo Revert Pro', 'promo-revert' ) . '</a></div></div>';
+		} else {
+			self::render_board_column(
+				__( 'Scheduled & Drafts', 'promo-revert' ),
+				'is-indigo',
+				$scheduled,
+				__( 'Nothing queued yet.', 'promo-revert' ),
+				$now
+			);
+		}
+
+		echo '</div></section>';
+	}
+
+	private static function render_board_column( $title, $accent_class, array $items, $empty_text, $now ) {
+		echo '<div class="pr-board-col">';
+		echo '<div class="pr-board-col-head ' . esc_attr( $accent_class ) . '"><span class="pr-board-title"><i class="pr-dot ' . esc_attr( $accent_class ) . '"></i>' . esc_html( $title ) . '</span><span class="pr-board-count">' . (int) count( $items ) . '</span></div>';
+		echo '<div class="pr-board-cards">';
+		if ( ! $items ) {
+			echo '<div class="pr-board-empty">' . esc_html( $empty_text ) . '</div>';
+		}
+		foreach ( $items as $c ) {
+			$is_draft  = Promo_Revert_Campaigns::STATUS_DRAFT === $c['status'];
+			$is_review = Promo_Revert_Campaigns::STATUS_REVIEW === $c['status'] || Promo_Revert_Campaigns::is_overdue( $c );
+			$url       = $is_draft ? Promo_Revert_Editor::setup_url( $c['page_id'] ) : Promo_Revert_Notifier::review_url( $c );
+			$builder   = ! empty( $c['elementor'] ) ? __( 'Elementor', 'promo-revert' ) : __( 'Block Editor', 'promo-revert' );
+			$owner     = get_userdata( $c['owner'] );
+
+			echo '<article class="pr-board-card">';
+			echo '<div class="pr-board-card-top"><a class="pr-board-card-title" href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $c['page_id'] ) ) . '</a><span class="pr-builder-tag">' . esc_html( $builder ) . '</span></div>';
+			echo '<div class="pr-board-card-meta">' . esc_html( sprintf( /* translators: 1: campaign ID, 2: owner */ __( '#%1$d · %2$s', 'promo-revert' ), $c['id'], $owner ? $owner->display_name : '—' ) ) . '</div>';
+
+			if ( $is_review ) {
+				$editor = ! empty( $c['edited_by'] ) ? get_userdata( $c['edited_by'] ) : false;
+				$note   = Promo_Revert_Campaigns::is_overdue( $c )
+					? __( 'Restore is overdue — check scheduler or end now.', 'promo-revert' )
+					: ( $editor
+						/* translators: %s: editor display name */
+						? sprintf( __( 'Edited during sale by %s.', 'promo-revert' ), $editor->display_name )
+						: __( 'Live page changed — needs a decision.', 'promo-revert' ) );
+				echo '<div class="pr-board-alert">' . esc_html( $note ) . '</div>';
+			} elseif ( $is_draft ) {
+				$val = ! empty( $c['end_at'] ) ? wp_date( 'M j, g:i a', $c['end_at'] ) : __( 'Not set yet', 'promo-revert' );
+				echo '<div class="pr-board-timer"><span>' . esc_html__( 'Planned end', 'promo-revert' ) . '</span><strong>' . esc_html( $val ) . '</strong></div>';
+			} elseif ( ! empty( $c['end_at'] ) ) {
+				$label = 'scheduled' === $c['status'] ? __( 'Scheduled end', 'promo-revert' ) : __( 'Auto-reverts in', 'promo-revert' );
+				$val   = 'scheduled' === $c['status'] ? wp_date( 'M j, g:i a', $c['end_at'] ) : self::format_delta( max( 60, (int) $c['end_at'] - $now ) );
+				echo '<div class="pr-board-timer"><span>' . esc_html( $label ) . '</span><strong>' . esc_html( $val ) . '</strong></div>';
+			} else {
+				echo '<div class="pr-board-timer"><span>' . esc_html__( 'Status', 'promo-revert' ) . '</span><strong>' . esc_html__( 'Being prepared', 'promo-revert' ) . '</strong></div>';
+			}
+
+			echo '<div class="pr-board-card-foot">';
+			if ( ! empty( $c['public_check'] ) && 'stale' === $c['public_check'] ) {
+				echo '<span class="pr-stale-flag">' . esc_html__( 'Cache may be stale', 'promo-revert' ) . '</span>';
+			} else {
+				echo '<span class="pr-list-meta">' . esc_html( ! empty( $c['end_at'] ) ? wp_date( 'M j', $c['end_at'] ) : __( 'Draft', 'promo-revert' ) ) . '</span>';
+			}
+			if ( $is_review ) {
+				echo '<a class="button button-primary pr-btn-sm" href="' . esc_url( $url ) . '">' . esc_html__( 'Review changes', 'promo-revert' ) . '</a>';
+			} elseif ( $is_draft ) {
+				echo '<a class="pr-board-link" href="' . esc_url( $url ) . '">' . esc_html__( 'Continue setup', 'promo-revert' ) . ' &rarr;</a>';
+			} else {
+				echo '<a class="pr-board-link" href="' . esc_url( $url ) . '">' . esc_html__( 'Manage', 'promo-revert' ) . ' &rarr;</a>';
+			}
+			echo '</div></article>';
+		}
+		echo '</div></div>';
+	}
+
+	/** Compact scheduler & cache diagnostic bar on the main dashboard. */
+	private static function render_health_strip() {
+		$last     = (int) get_option( 'promo_revert_last_tick', 0 );
+		$is_cron  = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON;
+		$is_stale = $last && ( time() - $last > 15 * MINUTE_IN_SECONDS );
+		$dot      = $is_stale ? 'is-amber' : 'is-green';
+		$mode     = $is_cron ? __( 'Server scheduler', 'promo-revert' ) : __( 'WP-Cron', 'promo-revert' );
+		$checked  = $last
+			/* translators: %s: relative time */
+			? sprintf( __( 'Last check %s ago', 'promo-revert' ), self::format_delta( time() - $last ) )
+			: __( 'Waiting for first check', 'promo-revert' );
+
+		echo '<div class="pr-health-grid">';
+		echo '<section class="pr-card pr-health-card"><div class="pr-health-main"><i class="pr-dot ' . esc_attr( $dot ) . '"></i><div>';
+		echo '<h3>' . esc_html__( 'Scheduler & Restore Timing', 'promo-revert' ) . '</h3>';
+		echo '<p class="description">' . esc_html( $mode . ' · ' . $checked . '.' ) . ' ';
+		echo '<a href="https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/" target="_blank" rel="noopener">' . esc_html__( 'Server cron guide', 'promo-revert' ) . '</a></p>';
+		echo '</div></div></section>';
+
+		if ( ! ( function_exists( 'promo_revert_is_pro' ) && promo_revert_is_pro() ) ) {
+			$upgrade_url = (string) apply_filters( 'promo_revert_upgrade_url', 'https://persjay.com/plugins/promo-revert/' );
+			echo '<section class="pr-card pr-upsell-card"><div><span class="pr-plan-pill">' . esc_html__( 'Promo Revert Pro', 'promo-revert' ) . '</span>';
+			echo '<h3>' . esc_html__( 'Running recurring sales or several pages at once?', 'promo-revert' ) . '</h3>';
+			echo '<p class="description">' . esc_html__( 'Unlock scheduled starts, reusable presets, coordinated page groups, and cross-site overview.', 'promo-revert' ) . '</p></div>';
+			echo '<a class="button button-primary" href="' . esc_url( $upgrade_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'See Promo Revert Pro', 'promo-revert' ) . '</a></section>';
+		}
+		echo '</div>';
+	}
+
 	private static function render_list() {
 		$context = self::list_context( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- read-only list filters, sanitized in list_context().
 		$search = $context['s'];
@@ -331,21 +658,45 @@ class Promo_Revert_Admin {
 		if ( ! isset( $views[ $filter ] ) ) { $filter = 'all'; }
 		$counts = array_fill_keys( array_keys( $views ), 0 );
 		$visible = array();
+		$next_live = null;
 		foreach ( $campaigns as $campaign ) {
 			$is_active = in_array( $campaign['status'], Promo_Revert_Campaigns::active_statuses(), true );
 			$is_history = in_array( $campaign['status'], array( Promo_Revert_Campaigns::STATUS_RESTORED, Promo_Revert_Campaigns::STATUS_KEPT ), true );
 			$matches = array( 'all' => true, 'active' => $is_active, 'review' => Promo_Revert_Campaigns::STATUS_REVIEW === $campaign['status'], 'history' => $is_history );
 			foreach ( $matches as $key => $match ) { if ( $match ) { ++$counts[ $key ]; } }
 			if ( $matches[ $filter ] ) { $visible[] = $campaign; }
+			if ( Promo_Revert_Campaigns::STATUS_LIVE === $campaign['status'] && ! empty( $campaign['end_at'] ) && $campaign['end_at'] > time() ) {
+				if ( null === $next_live || $campaign['end_at'] < $next_live['end_at'] ) {
+					$next_live = $campaign;
+				}
+			}
 		}
 		$limited = count( $campaigns ) >= 100;
 		if ( $limited && 'all' !== $filter ) {
 			$statuses = 'active' === $filter ? Promo_Revert_Campaigns::active_statuses() : ( 'review' === $filter ? array( Promo_Revert_Campaigns::STATUS_REVIEW ) : array( Promo_Revert_Campaigns::STATUS_RESTORED, Promo_Revert_Campaigns::STATUS_KEPT ) );
 			$visible = Promo_Revert_Campaigns::query( $statuses, 100, $search, $options );
 		}
-		echo '<div class="pr-list-header"><div><h1>' . esc_html__( 'Promo Revert', 'promo-revert' ) . '</h1><p>' . esc_html__( 'Manage your promotions and the pages that come back when they end.', 'promo-revert' ) . '</p></div><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&create=1' ) ) . '">' . esc_html__( 'Create promo', 'promo-revert' ) . '</a></div>';
+
+		$subtitle = '';
+		if ( $next_live ) {
+			$subtitle = sprintf(
+				/* translators: 1: page title, 2: time remaining */
+				__( 'Next auto-revert: %1$s in %2$s', 'promo-revert' ),
+				'<strong>' . esc_html( get_the_title( $next_live['page_id'] ) ) . '</strong>',
+				'<strong>' . esc_html( self::format_delta( $next_live['end_at'] - time() ) ) . '</strong>'
+			);
+		}
+		self::render_masthead( 'review' === $filter ? 'review' : 'dashboard', $subtitle, '', $counts['review'] );
 
 		do_action( 'promo_revert_list_top' );
+
+		// Show the 7-Day Promotion Schedule + 3-Column Lifecycle Board on the main overview (when not filtered down to history/search).
+		if ( 'all' === $filter && '' === $search && ! $context['owner'] && ! $context['page_id'] ) {
+			self::render_timeline( $campaigns );
+			self::render_board( $campaigns );
+		}
+
+		echo '<section class="pr-card pr-table-card">';
 		echo '<div class="pr-list-toolbar"><nav class="pr-list-filters" aria-label="' . esc_attr__( 'Filter campaigns', 'promo-revert' ) . '">';
 		foreach ( $views as $key => $label ) {
 			$link_context = array_merge( $context, array( 'view' => $key ) );
@@ -392,11 +743,9 @@ class Promo_Revert_Admin {
 			echo '</div></td>';
 			echo '</tr>';
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table></div></section>';
 
-		if ( ! promo_revert_is_pro() ) {
-			echo '<p class="description">' . esc_html__( 'Running recurring sales or several pages at once?', 'promo-revert' ) . ' <a href="' . esc_url( (string) apply_filters( 'promo_revert_upgrade_url', 'https://persjay.com/plugins/promo-revert/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'See Promo Revert Pro', 'promo-revert' ) . '</a></p>';
-		}
+		self::render_health_strip();
 	}
 
 	private static function render_page_picker() {
@@ -405,12 +754,13 @@ class Promo_Revert_Admin {
 		$args = array( 'post_type' => 'page', 'post_status' => array( 'publish', 'draft', 'pending' ), 'posts_per_page' => 20, 'paged' => $number, 'orderby' => 'title', 'order' => 'ASC', 's' => $search, 'search_columns' => array( 'post_title' ) );
 		if ( ! current_user_can( 'edit_others_pages' ) ) { $args['author'] = get_current_user_id(); }
 		$pages = new WP_Query( $args );
-		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">&larr; ' . esc_html__( 'All campaigns', 'promo-revert' ) . '</a></p>';
-		echo '<h1>' . esc_html__( 'Create promo', 'promo-revert' ) . '</h1><p>' . esc_html__( 'Choose a page to open promo setup in its editor. Nothing is saved or published until you choose to do so.', 'promo-revert' ) . '</p>';
+		$back_cta = '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">&larr; ' . esc_html__( 'All campaigns', 'promo-revert' ) . '</a>';
+		self::render_masthead( 'picker', esc_html__( 'Choose a page to open promo setup in its editor. Nothing is saved or published until you choose to do so.', 'promo-revert' ), $back_cta );
+		echo '<section class="pr-card pr-picker-card"><h2>' . esc_html__( 'Create promo', 'promo-revert' ) . '</h2>';
 		echo '<form class="pr-page-search" method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><input type="hidden" name="create" value="1">';
 		echo '<label for="pr-page-search">' . esc_html__( 'Find a page', 'promo-revert' ) . '</label><div class="pr-list-search"><input type="search" id="pr-page-search" name="page_search" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search page titles', 'promo-revert' ) . '"><button class="button" type="submit">' . esc_html__( 'Search', 'promo-revert' ) . '</button>';
 		if ( '' !== $search ) { echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&create=1' ) ) . '">' . esc_html__( 'Clear search', 'promo-revert' ) . '</a>'; }
-		echo '</div></form><div class="pr-table-scroll"><table class="widefat striped pr-page-picker"><thead><tr><th scope="col">' . esc_html__( 'Page', 'promo-revert' ) . '</th><th scope="col">' . esc_html__( 'Status', 'promo-revert' ) . '</th><th scope="col">' . esc_html__( 'Action', 'promo-revert' ) . '</th></tr></thead><tbody>';
+		echo '</div></form><div class="pr-table-scroll"><table class="widefat striped pr-campaign-list pr-page-picker"><thead><tr><th scope="col">' . esc_html__( 'Page', 'promo-revert' ) . '</th><th scope="col">' . esc_html__( 'Status', 'promo-revert' ) . '</th><th scope="col">' . esc_html__( 'Action', 'promo-revert' ) . '</th></tr></thead><tbody>';
 		$shown = 0;
 		foreach ( $pages->posts as $post ) {
 			$action = self::page_action( $post );
@@ -419,13 +769,15 @@ class Promo_Revert_Admin {
 			$title = get_the_title( $post->ID );
 			if ( '' === trim( $title ) ) { $title = __( '(Untitled page)', 'promo-revert' ); }
 			$status = get_post_status_object( $post->post_status );
-			echo '<tr><td><strong>' . esc_html( $title ) . '</strong><span class="pr-list-meta">' . esc_html( sprintf( /* translators: %d: page ID */ __( 'Page #%d', 'promo-revert' ), $post->ID ) ) . '</span></td><td>' . esc_html( $status ? $status->label : $post->post_status ) . '</td><td><a class="button" href="' . esc_url( $action['url'] ) . '" aria-label="' . esc_attr( sprintf( /* translators: 1: action name, 2: page title */ __( '%1$s for %2$s', 'promo-revert' ), $action['label'], $title ) ) . '">' . esc_html( $action['label'] ) . '</a></td></tr>';
+			$builder = Promo_Revert_Elementor::is_layout( $post->ID ) ? __( 'Elementor', 'promo-revert' ) : __( 'Block Editor', 'promo-revert' );
+			echo '<tr><td><strong>' . esc_html( $title ) . '</strong><span class="pr-list-meta">' . esc_html( sprintf( /* translators: 1: page ID, 2: builder name */ __( 'Page #%1$d · %2$s', 'promo-revert' ), $post->ID, $builder ) ) . '</span></td><td>' . esc_html( $status ? $status->label : $post->post_status ) . '</td><td><a class="button button-primary" href="' . esc_url( $action['url'] ) . '" aria-label="' . esc_attr( sprintf( /* translators: 1: action name, 2: page title */ __( '%1$s for %2$s', 'promo-revert' ), $action['label'], $title ) ) . '">' . esc_html( $action['label'] ) . '</a></td></tr>';
 		}
-		if ( ! $shown ) { echo '<tr><td colspan="3">' . esc_html__( 'No editable pages found. Try another title or choose another results page.', 'promo-revert' ) . '</td></tr>'; }
+		if ( ! $shown ) { echo '<tr><td colspan="3" class="pr-list-empty">' . esc_html__( 'No editable pages found. Try another title or choose another results page.', 'promo-revert' ) . '</td></tr>'; }
 		echo '</tbody></table></div>';
 		$base = admin_url( 'admin.php?page=' . self::SLUG . '&create=1&page_search=' . rawurlencode( $search ) );
 		$links = paginate_links( array( 'base' => $base . '&page_number=%#%', 'current' => $number, 'total' => $pages->max_num_pages, 'type' => 'list' ) );
 		if ( $links ) { echo '<nav class="pr-picker-pagination" aria-label="' . esc_attr__( 'Page search results', 'promo-revert' ) . '">' . wp_kses_post( $links ) . '</nav>'; }
+		echo '</section>';
 	}
 
 	private static function list_actions( array $campaign ) {
@@ -497,8 +849,10 @@ class Promo_Revert_Admin {
 			'kept' => __( 'The current page was kept and its automatic restore was cancelled.', 'promo-revert' ),
 		);
 
+		$back_cta = '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">&larr; ' . esc_html__( 'All campaigns', 'promo-revert' ) . '</a>';
+		self::render_masthead( Promo_Revert_Campaigns::STATUS_REVIEW === $campaign['status'] ? 'review' : 'dashboard', '', $back_cta );
+
 		echo '<div class="pr-record">';
-		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">&larr; ' . esc_html__( 'All campaigns', 'promo-revert' ) . '</a></p>';
 		echo '<header class="pr-record-header"><div><p class="pr-record-eyebrow">' . esc_html( sprintf( /* translators: %d: campaign ID */ __( 'Campaign #%d', 'promo-revert' ), $campaign['id'] ) ) . '</p><h1>' . esc_html( $title ) . ' ' . wp_kses_post( self::status_badge( $campaign ) ) . '</h1>';
 		if ( isset( $descriptions[ $campaign['status'] ] ) ) { echo '<p class="pr-record-description">' . esc_html( $descriptions[ $campaign['status'] ] ) . '</p>'; }
 		echo '<p class="pr-record-meta">' . esc_html( sprintf( /* translators: 1: user display name, 2: time zone name */ __( 'Owner: %1$s · Time zone: %2$s', 'promo-revert' ), $owner ? $owner->display_name : '—', wp_timezone_string() ) ) . '</p></div><div class="pr-campaign-actions">';
@@ -596,7 +950,15 @@ class Promo_Revert_Admin {
 		$current = $row ? $row->snapshot : '';
 		$editor  = $campaign['edited_by'] ? get_userdata( $campaign['edited_by'] ) : false;
 
-		echo '<div class="pr-card pr-review"><h2>' . esc_html__( 'Review this change', 'promo-revert' ) . '</h2>';
+		echo '<div class="pr-card pr-review">';
+		echo '<div class="pr-stepper" aria-label="' . esc_attr__( 'Campaign version state', 'promo-revert' ) . '">';
+		echo '<div class="pr-step"><span class="pr-step-num is-indigo">1</span><div><strong>' . esc_html__( 'Regular snapshot', 'promo-revert' ) . '</strong><span>' . esc_html__( 'Saved backup', 'promo-revert' ) . '</span></div></div>';
+		echo '<span class="pr-step-arrow" aria-hidden="true">&#8594;</span>';
+		echo '<div class="pr-step"><span class="pr-step-num is-green">2</span><div><strong>' . esc_html__( 'Approved sale', 'promo-revert' ) . '</strong><span>' . esc_html( ! empty( $campaign['started_at'] ) ? wp_date( 'M j', $campaign['started_at'] ) : __( 'Launched', 'promo-revert' ) ) . '</span></div></div>';
+		echo '<span class="pr-step-arrow is-amber" aria-hidden="true">&#8594;</span>';
+		echo '<div class="pr-step is-alert"><span class="pr-step-num is-amber">!</span><div><strong>' . esc_html__( 'Edited live page', 'promo-revert' ) . '</strong><span>' . esc_html( $editor ? $editor->display_name : __( 'Needs decision', 'promo-revert' ) ) . '</span></div></div>';
+		echo '</div>';
+		echo '<h2>' . esc_html__( 'Review this change', 'promo-revert' ) . '</h2>';
 		echo '<p>';
 		if ( $editor && $campaign['edited_at'] ) {
 			echo esc_html(
@@ -674,7 +1036,7 @@ class Promo_Revert_Admin {
 				'title_right' => __( 'Current page', 'promo-revert' ),
 			)
 		);
-		echo $diff ? $diff : '<p>' . esc_html__( 'No differences.', 'promo-revert' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_text_diff() escapes its output.
+		echo $diff ? '<div class="pr-diff-scroll">' . $diff . '</div>' : '<p>' . esc_html__( 'No differences.', 'promo-revert' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_text_diff() escapes its output.
 	}
 
 	/** Block markup as plain lines of text, for a diff people can read. */

@@ -8,8 +8,49 @@ class Promo_Revert_Elementor {
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_support' ), 20 );
+		add_action( 'elementor/controls/register', array( __CLASS__, 'register_tab' ) );
+		add_action( 'elementor/documents/register_controls', array( __CLASS__, 'register_document_controls' ) );
 		add_action( 'elementor/document/after_save', array( __CLASS__, 'after_save' ) );
 		add_filter( 'elementor/document/urls/preview', array( __CLASS__, 'editor_preview_url' ), 10, 2 );
+	}
+
+	/** Register Promo Revert as a 4th tab in Elementor Page Settings. */
+	public static function register_tab() {
+		if ( class_exists( '\Elementor\Controls_Manager' ) ) {
+			\Elementor\Controls_Manager::add_tab( 'promo_revert', esc_html__( 'Promo Revert', 'promo-revert' ) );
+		}
+	}
+
+	/** Mount the Promo Revert React host container inside Elementor Page Settings > Promo Revert tab. */
+	public static function register_document_controls( $document ) {
+		if ( ! is_object( $document ) || ! method_exists( $document, 'get_main_id' ) || ! class_exists( '\Elementor\Controls_Manager' ) ) {
+			return;
+		}
+		$post_id = (int) $document->get_main_id();
+		$post    = get_post( $post_id );
+		if ( ! $post || ! in_array( $post->post_type, array( 'page', Promo_Revert_Post_Types::SALE ), true ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'publish_pages' ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		\Elementor\Controls_Manager::add_tab( 'promo_revert', esc_html__( 'Promo Revert', 'promo-revert' ) );
+		$document->start_controls_section(
+			'promo_revert_section',
+			array(
+				'label' => promo_revert_is_pro() ? esc_html__( 'Promo Revert Pro', 'promo-revert' ) : esc_html__( 'Promo Revert', 'promo-revert' ),
+				'tab'   => 'promo_revert',
+			)
+		);
+		$document->add_control(
+			'promo_revert_panel',
+			array(
+				'type'            => \Elementor\Controls_Manager::RAW_HTML,
+				'raw'             => '<div id="pr-elementor-tab-host" class="pr-elementor-tab-host"></div>',
+				'content_classes' => 'pr-elementor-tab-control',
+			)
+		);
+		$document->end_controls_section();
 	}
 
 	public static function register_support() {

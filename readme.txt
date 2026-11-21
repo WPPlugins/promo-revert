@@ -1,14 +1,14 @@
-=== Promo Revert – Temporary Homepage Campaigns ===
+=== Promo Revert – Temporary Page Campaigns ===
 Contributors: jaypeeperos
-Tags: schedule, homepage, promotion, sale, revert
+Tags: schedule, elementor, homepage, sale, revert
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-The sale ends. Your regular homepage comes back. If someone edits the sale page, see what changed and keep a copy of their work.
+Run a temporary sale on a WordPress or Elementor page, then automatically restore the original content at the same URL.
 
 == Description ==
 
@@ -45,7 +45,7 @@ During setup, you choose what happens if nobody decides by the end time. By defa
 
 Promo Revert swaps the block content or Elementor widget layout stored on one published page. Page titles, featured images, page settings, templates, SEO fields, global styles, shared content, and WooCommerce prices and coupons stay outside the campaign. Edits to shared content may not trigger a review. Edits aren't merged, so a change that should stay on the regular page must be added again after the restore.
 
-For an Elementor page, open the Elementor editor and choose Promo Revert at the bottom right. Use Save page & continue to save current edits and capture the regular version, or Publish page & continue to publish a draft first. Choose Edit sale version to open the private copy, then Save sale version to save it without making it public. The panel includes scheduled starts when a Pro license is active. Save your Elementor changes before starting a campaign. Promo Revert presets are available for block-editor pages.
+For an Elementor page, choose Promo Revert in the editor's top bar or open Page Settings and select the Promo Revert tab. Use Save page & continue to save current edits and capture the regular version, or Publish page & continue to publish a draft first. Choose Edit sale version to open the private copy, then Save sale version to save it without making it public. Save your Elementor changes before starting a campaign.
 
 = Timing =
 
@@ -53,7 +53,16 @@ WP-Cron runs when someone visits your site, so a restore can run late on a quiet
 
 = Promo Revert Pro =
 
-The free plugin runs as many campaigns as you need, one unfinished campaign per page. Promo Revert Pro is a separate add-on with reusable presets, scheduled starts and coordinated multi-page campaigns, plus client setups and a cross-site overview on the Agency plan. [Learn more about Promo Revert Pro](https://persjay.com/plugins/promo-revert/).
+With the free plugin, start campaigns manually and set when the regular content comes back automatically. You can run campaigns on multiple pages, with one unfinished campaign per page.
+
+Promo Revert Pro is a separate add-on with these features:
+
+* **Scheduled starts.** Set a future start time for a campaign.
+* **Reusable presets.** Reuse campaign settings on block-editor pages.
+* **Coordinated multi-page campaigns.** Start and restore a group of pages together.
+* **Cross-site overview (Agency plan).** See live, overdue, and pending-review campaigns across connected client sites and your multisite network.
+
+[Learn more about Promo Revert Pro](https://persjay.com/plugins/promo-revert/).
 
 == Installation ==
 
@@ -62,6 +71,22 @@ The free plugin runs as many campaigns as you need, one unfinished campaign per 
 3. Choose Use as regular version, Save page & continue, or Publish page & continue as appropriate. Edit the private sale version, then use Save & return to setup to finish setting the end time and start the sale.
 
 == Frequently Asked Questions ==
+
+= Can I run a campaign on an Elementor page or a WooCommerce store landing page? =
+
+Yes. Use a published landing page built with Elementor or the WordPress block editor. Promo Revert swaps the page content or widget layout. WooCommerce product prices and coupons are managed separately in WooCommerce.
+
+= Can I schedule a campaign to start later? =
+
+Yes, with the Pro add-on. In the free plugin, start the campaign manually and set the time for automatic restoration.
+
+= Which page caches can Promo Revert purge? =
+
+Promo Revert has built-in purge integrations for WP Super Cache, W3 Total Cache, WP Rocket, SiteGround Optimizer, and LiteSpeed Cache. It requests a purge for the affected page when the campaign starts and when the regular version comes back. Other cache integrations can use the `promo_revert_purge_page` action.
+
+= Does a campaign change my URL or SEO settings? =
+
+The page keeps its existing URL and stored SEO fields. The visible page content changes while the campaign is live, so search engines may see the sale version if they crawl the page during that time.
 
 = Does this add anything to my site's front end? =
 
@@ -77,12 +102,17 @@ None to third parties. After a restore, your site requests its own public page t
 
 == Screenshots ==
 
-1. Promo Revert → Campaigns lists every campaign, with sales that need review first.
-2. The Promo Revert panel in the block editor tracks each setup step and shows what to do next.
-3. Edit the sale version as a private copy. Visitors don't see it until the sale starts.
-4. Review changes compares the approved sale version with the current page, then you choose what happens.
+1. Promo Revert dashboard with the 7-day promotion schedule, 3-column lifecycle board (Needs Decision, Live Now, Scheduled & Drafts), and campaign list.
+2. The Promo Revert panel in the block editor shows live sale status, end time controls, and one-click actions.
+3. Native Elementor integration with a Top Bar shortcut and a dedicated Page Settings → Promo Revert tab supporting Light and Dark themes.
+4. Review changes displays a 3-stage version stepper and compares the approved sale version with the current page before you decide.
 
 == Changelog ==
+
+= 1.0.4 =
+* Redesigned the Promo Revert admin dashboard with a Persjay Apps masthead, 7-day promotion schedule timeline, 3-column lifecycle board, 3-stage review stepper, scrollable diff viewer, and compact scheduler health strip.
+* Moved Elementor setup into a native Page Settings → Promo Revert tab with dynamic Light/Dark theme support and a 1-click Top Bar shortcut button.
+* Unified the Promo Revert promo-tag icon across the WordPress admin menu, Block Editor, and Elementor.
 
 = 1.0.3 =
 * Escaped the Elementor sale preview output.
