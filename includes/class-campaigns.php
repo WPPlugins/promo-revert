@@ -97,6 +97,7 @@ class Promo_Revert_Campaigns {
 			'deadline_handled' => (bool) self::meta( $id, 'deadline_handled', 0 ),
 			'problem'          => (string) self::meta( $id, 'problem' ),
 			'public_check'     => (string) self::meta( $id, 'public_check' ),
+			'purged_all'       => (bool) self::meta( $id, 'purged_all', 0 ),
 			'copies'           => (array) self::meta( $id, 'copies', array() ),
 			'log'              => (array) self::meta( $id, 'log', array() ),
 		);

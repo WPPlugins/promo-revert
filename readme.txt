@@ -1,10 +1,10 @@
-=== Promo Revert – Temporary Page Campaigns ===
+=== Promo Revert – Schedule Sale Page Changes & Auto-Revert ===
 Contributors: jaypeeperos
-Tags: schedule, elementor, homepage, sale, revert
+Tags: schedule content, sale, elementor, revert, black friday
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -84,6 +84,12 @@ Yes, with the Pro add-on. In the free plugin, start the campaign manually and se
 
 Promo Revert has built-in purge integrations for WP Super Cache, W3 Total Cache, WP Rocket, SiteGround Optimizer, and LiteSpeed Cache. It requests a purge for the affected page when the campaign starts and when the regular version comes back. Other cache integrations can use the `promo_revert_purge_page` action.
 
+Some caches, including SiteGround's, keep separate copies of a page opened from a link with tracking parameters, such as `?utm_source=` from a newsletter. A single-page purge doesn't reach those copies. If you link to sales from emails or ads, turn on "Clear the whole page cache when a sale ends" on the Promo Revert dashboard. Other caches can join the full purge through the `promo_revert_purge_all` action.
+
+= Does the check after a restore cover links with tracking parameters? =
+
+The check requests the page's main address. It doesn't request every tracked link you may have shared, so the campaign record says the main address shows the regular version. With "Clear the whole page cache when a sale ends" turned on, those cached copies are cleared too.
+
 = Does a campaign change my URL or SEO settings? =
 
 The page keeps its existing URL and stored SEO fields. The visible page content changes while the campaign is live, so search engines may see the sale version if they crawl the page during that time.
@@ -108,6 +114,10 @@ None to third parties. After a restore, your site requests its own public page t
 4. Review changes displays a 3-stage version stepper and compares the approved sale version with the current page before you decide.
 
 == Changelog ==
+
+= 1.0.5 =
+* New setting: "Clear the whole page cache when a sale ends". It clears cached copies of the page opened from links with tracking parameters, such as `?utm_source=` from a newsletter, which a single-page purge doesn't reach. Supports WP Super Cache, W3 Total Cache, WP Rocket, SiteGround Optimizer and LiteSpeed Cache, plus a `promo_revert_purge_all` action for other caches.
+* The check after a restore now says it tested the page's main address, and notes when links with tracking parameters weren't covered.
 
 = 1.0.4 =
 * Redesigned the Promo Revert admin dashboard with a Persjay Apps masthead, 7-day promotion schedule timeline, 3-column lifecycle board, 3-stage review stepper, scrollable diff viewer, and compact scheduler health strip.

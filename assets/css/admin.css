@@ -561,6 +561,10 @@ body.promo-revert_page_promo-revert-overview {
 .promo-revert .pr-health-main { display: flex; align-items: flex-start; gap: 12px; }
 .promo-revert .pr-health-main .pr-dot { margin-top: 6px; }
 .promo-revert .pr-health-card .description { margin: 2px 0 0; }
+.promo-revert .pr-cache-card h3 { margin: 0 0 8px; }
+.promo-revert .pr-cache-card .pr-cache-toggle { display: block; font-weight: 600; }
+.promo-revert .pr-cache-card .description { margin: 6px 0 10px; }
+.promo-revert .pr-cache-card p:last-child { margin: 0; }
 .promo-revert .pr-upsell-card {
 	display: flex;
 	flex-wrap: wrap;

@@ -9,6 +9,7 @@ class Promo_Revert_Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_post_promo_revert_action', array( __CLASS__, 'handle_action' ) );
+		add_action( 'admin_post_promo_revert_cache_setting', array( __CLASS__, 'handle_cache_setting' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_action( 'wp_ajax_promo_revert_dismiss_notice', array( __CLASS__, 'dismiss_notice' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
@@ -278,6 +279,25 @@ class Promo_Revert_Admin {
 			}
 		}
 		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/** Saves the "clear the whole page cache when a sale ends" setting. It affects the whole site, so it needs manage_options. */
+	public static function handle_cache_setting() {
+		check_admin_referer( 'promo_revert_cache_setting' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You can’t change this setting.', 'promo-revert' ), 403 );
+		}
+		$on = isset( $_POST['purge_all'] ) && '1' === sanitize_key( wp_unslash( $_POST['purge_all'] ) );
+		update_option( Promo_Revert_Cache::OPTION_PURGE_ALL, $on ? 1 : 0, false );
+		set_transient(
+			'promo_revert_success_' . get_current_user_id(),
+			$on
+				? __( 'Saved. When a sale ends, Promo Revert will clear the whole page cache.', 'promo-revert' )
+				: __( 'Saved. When a sale ends, Promo Revert will clear only the campaign page.', 'promo-revert' ),
+			MINUTE_IN_SECONDS
+		);
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
 		exit;
 	}
 
@@ -638,6 +658,8 @@ class Promo_Revert_Admin {
 		echo '<a href="https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/" target="_blank" rel="noopener">' . esc_html__( 'Server cron guide', 'promo-revert' ) . '</a></p>';
 		echo '</div></div></section>';
 
+		self::render_cache_setting();
+
 		if ( ! ( function_exists( 'promo_revert_is_pro' ) && promo_revert_is_pro() ) ) {
 			$upgrade_url = (string) apply_filters( 'promo_revert_upgrade_url', 'https://persjay.com/plugins/promo-revert/' );
 			echo '<section class="pr-card pr-upsell-card"><div><span class="pr-plan-pill">' . esc_html__( 'Promo Revert Pro', 'promo-revert' ) . '</span>';
@@ -884,7 +906,9 @@ class Promo_Revert_Admin {
 		);
 		$public = array(
 			'pending' => __( 'Waiting to check', 'promo-revert' ),
-			'ok'      => __( 'Shows the regular version', 'promo-revert' ),
+			'ok'      => $campaign['purged_all']
+				? __( 'Shows the regular version. The whole page cache was cleared.', 'promo-revert' )
+				: __( 'Main address shows the regular version. Links with tracking parameters aren’t checked.', 'promo-revert' ),
 			'stale'   => __( 'Still showed the sale. Clear your page cache or CDN.', 'promo-revert' ),
 			'unknown' => __( 'Couldn’t be checked from the server', 'promo-revert' ),
 		);
@@ -1047,6 +1071,21 @@ class Promo_Revert_Admin {
 		$text = html_entity_decode( $text, ENT_QUOTES, 'UTF-8' );
 		$rows = array_filter( array_map( 'trim', explode( "\n", $text ) ), 'strlen' );
 		return implode( "\n", $rows );
+	}
+
+	private static function render_cache_setting() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$on = (bool) get_option( Promo_Revert_Cache::OPTION_PURGE_ALL, false );
+		echo '<section class="pr-card pr-health-card pr-cache-card"><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'promo_revert_cache_setting' );
+		echo '<input type="hidden" name="action" value="promo_revert_cache_setting">';
+		echo '<h3>' . esc_html__( 'Page cache when a sale ends', 'promo-revert' ) . '</h3>';
+		echo '<label class="pr-cache-toggle"><input type="checkbox" name="purge_all" value="1"' . checked( $on, true, false ) . '> ' . esc_html__( 'Clear the whole page cache when a sale ends', 'promo-revert' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Some caches keep separate copies of a page opened from a link with tracking parameters, such as ?utm_source= from a newsletter. Clearing only the campaign page doesn’t reach those copies. Turn this on if you link to sales from emails or ads. Your site may load a little slower for a few minutes while the cache refills.', 'promo-revert' ) . '</p>';
+		echo '<p><button type="submit" class="button pr-btn-sm">' . esc_html__( 'Save', 'promo-revert' ) . '</button></p>';
+		echo '</form></section>';
 	}
 
 	private static function render_scope_note() {

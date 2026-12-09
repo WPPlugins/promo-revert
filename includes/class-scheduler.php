@@ -97,7 +97,12 @@ class Promo_Revert_Scheduler {
 		$result = self::fetch_public_state( $campaign );
 		if ( 'ok' === $result ) {
 			Promo_Revert_Campaigns::set_meta( $id, 'public_check', 'ok' );
-			Promo_Revert_Campaigns::log( $id, __( 'The public page shows the regular version.', 'promo-revert' ) );
+			Promo_Revert_Campaigns::log(
+				$id,
+				$campaign['purged_all']
+					? __( 'The public page shows the regular version.', 'promo-revert' )
+					: __( 'The page’s main address shows the regular version. Copies cached under links with tracking parameters, such as ?utm_source=, aren’t checked. To clear those too, turn on “Clear the whole page cache when a sale ends” on the Promo Revert dashboard.', 'promo-revert' )
+			);
 			return;
 		}
 

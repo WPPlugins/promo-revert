@@ -12,6 +12,7 @@ function promo_revert_uninstall_site() {
 	$running = get_option( 'promo_revert_running_pages', array() );
 	delete_option( 'promo_revert_next_due' );
 	delete_option( 'promo_revert_last_tick' );
+	delete_option( 'promo_revert_purge_all_on_restore' );
 	if ( $running ) {
 		return;
 	}
